@@ -38,7 +38,8 @@ app.get("/api/ping", (req, res) => {
 	res.status(200).json({ status: "ok", message: "Server is healthy and running!" });
 });
 
-server.listen(PORT, () => {
-	connectToMongoDB();
-	console.log(`Server running on port ${PORT}`);
+connectToMongoDB().then(() => {
+	server.listen(PORT, () => {
+		console.log(`Server running on port ${PORT}`);
+	});
 });
