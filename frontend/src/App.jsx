@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { io } from "socket.io-client";
 import "./App.css";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:5001/api";
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL ?? "http://localhost:5001";
 
 const emptySignupForm = {
   fullName: "",
@@ -20,8 +22,10 @@ function App() {
   const [selectedUser, setSelectedUser] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draftMessage, setDraftMessage] = useState("");
+  const [onlineUsers, setOnlineUsers] = useState([]);
   const [status, setStatus] = useState({ type: "idle", message: "" });
   const [isLoading, setIsLoading] = useState(false);
+  const selectedUserRef = useRef(null);
 
   const activeConversationName = selectedUser?.fullName ?? "Pick a conversation";
 
@@ -32,6 +36,32 @@ function App() {
       isMine: message.senderId === currentUser?._id,
     }));
   }, [currentUser?._id, messages, selectedUser]);
+
+  useEffect(() => {
+    selectedUserRef.current = selectedUser;
+  }, [selectedUser]);
+
+  useEffect(() => {
+    if (!currentUser?._id) return;
+
+    const socket = io(SOCKET_URL, {
+      query: { userId: currentUser._id },
+      withCredentials: true,
+    });
+
+    socket.on("getOnlineUsers", setOnlineUsers);
+    socket.on("newMessage", (newMessage) => {
+      const activeUser = selectedUserRef.current;
+
+      if (activeUser?._id === newMessage.senderId) {
+        setMessages((previousMessages) => [...previousMessages, newMessage]);
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [currentUser?._id]);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -112,6 +142,7 @@ function App() {
     setUsers([]);
     setSelectedUser(null);
     setMessages([]);
+    setOnlineUsers([]);
   }
 
   async function handleSendMessage(event) {
@@ -305,8 +336,14 @@ function App() {
                 onClick={() => setSelectedUser(user)}
                 type="button"
               >
-                <img src={user.profilePic} alt="" />
-                <span>{user.fullName}</span>
+                <span className="avatar-wrap">
+                  <img src={user.profilePic} alt="" />
+                  {onlineUsers.includes(user._id) && <span className="online-dot" />}
+                </span>
+                <span>
+                  {user.fullName}
+                  <small>{onlineUsers.includes(user._id) ? "Online" : "Offline"}</small>
+                </span>
               </button>
             ))
           )}
@@ -319,7 +356,11 @@ function App() {
             <p className="section-label">Conversation</p>
             <h2>{activeConversationName}</h2>
           </div>
-          {selectedUser && <span className="online-pill">API connected</span>}
+          {selectedUser && (
+            <span className="online-pill">
+              {onlineUsers.includes(selectedUser._id) ? "Online now" : "Offline"}
+            </span>
+          )}
         </header>
 
         <div className="messages">

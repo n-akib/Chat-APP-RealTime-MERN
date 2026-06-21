@@ -205,9 +205,26 @@ select:focus {
   background: rgba(255, 255, 255, 0.1);
 }
 
+.avatar-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #111827;
+  border-radius: 999px;
+  background: #76f5d4;
+}
+
 .profile-block p,
 .profile-block strong,
 .conversation span,
+.conversation small,
 .empty-state,
 .message p {
   margin: 0;
@@ -242,6 +259,16 @@ select:focus {
   color: #dfe7f5;
   background: transparent;
   text-align: left;
+}
+
+.conversation > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.conversation small {
+  color: #93a0b8;
+  font-size: 0.78rem;
 }
 
 .conversation.active,
