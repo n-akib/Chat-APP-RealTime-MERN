@@ -65,4 +65,7 @@ connectToMongoDB().then(() => {
 		console.log(`Server running on port ${PORT}`);
 		console.log(`Swagger UI available at http://localhost:${PORT}/api-docs`);
 	});
+}).catch(() => {
+	console.error("Server startup aborted because MongoDB connection failed.");
+	process.exit(1);
 });
