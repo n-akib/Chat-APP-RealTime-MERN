@@ -1,4 +1,3 @@
-import path from "path";
 import express from "express";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
@@ -14,11 +13,17 @@ import userRoutes from "./routes/user.routes.js";
 
 dotenv.config();
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5050;
+const allowedOrigins = [
+	"http://localhost:3000",
+	"http://localhost:5050",
+	"http://localhost:5173",
+	"http://127.0.0.1:5050",
+];
 
 // Middlewares
 app.use(cors({
-	origin: ["http://localhost:3000", "http://localhost:5173"],
+	origin: allowedOrigins,
 	credentials: true
 }));
 app.use(express.json()); // to parse incoming requests with JSON payloads (from req.body)
@@ -28,8 +33,25 @@ const swaggerDocument = JSON.parse(
 	fs.readFileSync(new URL("./swagger.json", import.meta.url))
 );
 
+// API documentation
+app.get("/", (req, res) => {
+	res.redirect("/api-docs");
+});
+app.get("/api-docs.json", (req, res) => {
+	res.json(swaggerDocument);
+});
+app.use(
+	"/api-docs",
+	swaggerUi.serve,
+	swaggerUi.setup(swaggerDocument, {
+		customSiteTitle: "Real-Time Chat App API Docs",
+		swaggerOptions: {
+			withCredentials: true,
+		},
+	})
+);
+
 // Base routes
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 app.use("/api/users", userRoutes);
@@ -41,5 +63,6 @@ app.get("/api/ping", (req, res) => {
 connectToMongoDB().then(() => {
 	server.listen(PORT, () => {
 		console.log(`Server running on port ${PORT}`);
+		console.log(`Swagger UI available at http://localhost:${PORT}/api-docs`);
 	});
 });

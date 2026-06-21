@@ -1,161 +1,285 @@
 {
-  "openapi": "3.0.0",
+  "openapi": "3.0.3",
   "info": {
     "title": "Real-Time Chat App API",
     "version": "1.0.0",
-    "description": "API documentation for MERN Real-Time Chat Application"
+    "description": "Interactive API documentation for the MERN Real-Time Chat Application. Use the auth endpoints first; successful login/signup sets the jwt cookie used by protected routes."
   },
   "servers": [
     {
-      "url": "http://localhost:5001",
-      "description": "Local Development Server"
+      "url": "/",
+      "description": "Current API server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Server health checks"
+    },
+    {
+      "name": "Authentication",
+      "description": "Signup, login, and logout"
+    },
+    {
+      "name": "Messages",
+      "description": "Protected chat message endpoints"
+    },
+    {
+      "name": "Users",
+      "description": "Protected user listing endpoints"
     }
   ],
   "paths": {
+    "/api/ping": {
+      "get": {
+        "summary": "Check server health",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "Server is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "status": "ok",
+                  "message": "Server is healthy and running!"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/signup": {
       "post": {
         "summary": "Register a new user",
-        "tags": ["Authentication"],
+        "tags": [
+          "Authentication"
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": ["fullName", "username", "password", "confirmPassword", "gender"],
-                "properties": {
-                  "fullName": { "type": "string", "example": "John Doe" },
-                  "username": { "type": "string", "example": "johndoe" },
-                  "password": { "type": "string", "example": "password123" },
-                  "confirmPassword": { "type": "string", "example": "password123" },
-                  "gender": { "type": "string", "enum": ["male", "female"], "example": "male" }
-                }
+                "$ref": "#/components/schemas/SignupRequest"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "User created successfully",
+            "description": "User created successfully. A jwt cookie is set on the response.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "JWT auth cookie",
+                "schema": {
+                  "type": "string",
+                  "example": "jwt=eyJhbGciOi...; Path=/; HttpOnly"
+                }
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "_id": { "type": "string" },
-                    "fullName": { "type": "string" },
-                    "username": { "type": "string" },
-                    "profilePic": { "type": "string" }
-                  }
+                  "$ref": "#/components/schemas/AuthUser"
                 }
               }
             }
           },
-          "400": { "description": "Invalid input or user already exists" }
-        }
-      }
-    },
-    "/api/auth/login": {
-      "post": {
-        "summary": "Log in an existing user",
-        "tags": ["Authentication"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["username", "password"],
-                "properties": {
-                  "username": { "type": "string", "example": "johndoe" },
-                  "password": { "type": "string", "example": "password123" }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Logged in successfully",
+          "400": {
+            "description": "Invalid input or username already exists",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "_id": { "type": "string" },
-                    "fullName": { "type": "string" },
-                    "username": { "type": "string" },
-                    "profilePic": { "type": "string" }
-                  }
-                }
-              }
-            }
-          },
-          "400": { "description": "Invalid username or password" }
-        }
-      }
-    },
-    "/api/auth/logout": {
-      "post": {
-        "summary": "Log out user and clear cookie",
-        "tags": ["Authentication"],
-        "responses": {
-          "200": { "description": "Logged out successfully" }
-        }
-      }
-    },
-    "/api/messages/{id}": {
-      "get": {
-        "summary": "Get conversation messages with a specific user",
-        "tags": ["Messages"],
-        "security": [{ "cookieAuth": [] }],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "User ID of the recipient to chat with",
-            "schema": { "type": "string" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List of messages",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "_id": { "type": "string" },
-                      "senderId": { "type": "string" },
-                      "receiverId": { "type": "string" },
-                      "message": { "type": "string" },
-                      "createdAt": { "type": "string" },
-                      "updatedAt": { "type": "string" }
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missingFields": {
+                    "value": {
+                      "error": "All fields are required"
+                    }
+                  },
+                  "passwordMismatch": {
+                    "value": {
+                      "error": "Passwords do not match"
+                    }
+                  },
+                  "duplicateUser": {
+                    "value": {
+                      "error": "Username already exists"
                     }
                   }
                 }
               }
             }
           },
-          "401": { "description": "Unauthorized - No or invalid token" }
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "summary": "Log in an existing user",
+        "tags": [
+          "Authentication"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in successfully. A jwt cookie is set on the response.",
+            "headers": {
+              "Set-Cookie": {
+                "description": "JWT auth cookie",
+                "schema": {
+                  "type": "string",
+                  "example": "jwt=eyJhbGciOi...; Path=/; HttpOnly"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid username or password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missingFields": {
+                    "value": {
+                      "error": "All fields are required"
+                    }
+                  },
+                  "invalidCredentials": {
+                    "value": {
+                      "error": "Invalid username or password"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "Log out the current user",
+        "tags": [
+          "Authentication"
+        ],
+        "responses": {
+          "200": {
+            "description": "Logged out successfully and clears the jwt cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                },
+                "example": {
+                  "message": "Logged out successfully"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/api/messages/{id}": {
+      "get": {
+        "summary": "Get conversation messages with a user",
+        "tags": [
+          "Messages"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "User ID of the other chat participant",
+            "schema": {
+              "type": "string",
+              "example": "665f2fdb6530d9634cc0c123"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conversation messages, or an empty array if no conversation exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Message"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/api/messages/send/{id}": {
       "post": {
         "summary": "Send a message to a user",
-        "tags": ["Messages"],
-        "security": [{ "cookieAuth": [] }],
+        "tags": [
+          "Messages"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "User ID of the recipient",
-            "schema": { "type": "string" }
+            "description": "User ID of the message recipient",
+            "schema": {
+              "type": "string",
+              "example": "665f2fdb6530d9634cc0c123"
+            }
           }
         ],
         "requestBody": {
@@ -163,11 +287,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "required": ["message"],
-                "properties": {
-                  "message": { "type": "string", "example": "Hey, how are you?" }
-                }
+                "$ref": "#/components/schemas/SendMessageRequest"
               }
             }
           }
@@ -178,48 +298,51 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "_id": { "type": "string" },
-                    "senderId": { "type": "string" },
-                    "receiverId": { "type": "string" },
-                    "message": { "type": "string" },
-                    "createdAt": { "type": "string" }
-                  }
+                  "$ref": "#/components/schemas/Message"
                 }
               }
             }
           },
-          "401": { "description": "Unauthorized - No or invalid token" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     },
     "/api/users": {
       "get": {
         "summary": "Get users for the sidebar conversation list",
-        "tags": ["Users"],
-        "security": [{ "cookieAuth": [] }],
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "responses": {
           "200": {
-            "description": "List of active users",
+            "description": "Users excluding the logged-in user",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {
-                      "_id": { "type": "string" },
-                      "fullName": { "type": "string" },
-                      "username": { "type": "string" },
-                      "profilePic": { "type": "string" }
-                    }
+                    "$ref": "#/components/schemas/User"
                   }
                 }
               }
             }
           },
-          "401": { "description": "Unauthorized - No or invalid token" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
         }
       }
     }
@@ -230,7 +353,225 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "jwt",
-        "description": "JWT authentication stored in cookie"
+        "description": "JWT stored in the jwt cookie. Login or signup from Swagger UI first, then call protected endpoints."
+      }
+    },
+    "schemas": {
+      "SignupRequest": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "username",
+          "password",
+          "confirmPassword",
+          "gender"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "John Doe"
+          },
+          "username": {
+            "type": "string",
+            "example": "johndoe"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "example": "password123"
+          },
+          "confirmPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "example": "password123"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female"
+            ],
+            "example": "male"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "example": "johndoe"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "example": "password123"
+          }
+        }
+      },
+      "SendMessageRequest": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Hey, how are you?"
+          }
+        }
+      },
+      "AuthUser": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "665f2fdb6530d9634cc0c111"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "John Doe"
+          },
+          "username": {
+            "type": "string",
+            "example": "johndoe"
+          },
+          "profilePic": {
+            "type": "string",
+            "format": "uri",
+            "example": "https://avatar.iran.liara.run/public/boy?username=johndoe"
+          }
+        }
+      },
+      "User": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AuthUser"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "gender": {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female"
+                ],
+                "example": "male"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        ]
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "665f30066530d9634cc0c456"
+          },
+          "senderId": {
+            "type": "string",
+            "example": "665f2fdb6530d9634cc0c111"
+          },
+          "receiverId": {
+            "type": "string",
+            "example": "665f2fdb6530d9634cc0c123"
+          },
+          "message": {
+            "type": "string",
+            "example": "Hey, how are you?"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "message": {
+            "type": "string",
+            "example": "Server is healthy and running!"
+          }
+        }
+      },
+      "MessageResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Unauthorized - missing or invalid jwt cookie",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "missingToken": {
+                "value": {
+                  "error": "Unauthorized - No Token Provided"
+                }
+              },
+              "invalidToken": {
+                "value": {
+                  "error": "Unauthorized - Invalid Token"
+                }
+              }
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Unexpected server error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Internal Server Error"
+            }
+          }
+        }
       }
     }
   }
