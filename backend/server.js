@@ -15,10 +15,7 @@ dotenv.config();
 
 const PORT = process.env.PORT || 5050;
 const allowedOrigins = [
-	"http://localhost:3000",
-	"http://localhost:5050",
-	"http://localhost:5173",
-	"http://127.0.0.1:5050",
+	
 ];
 
 // Middlewares
@@ -63,7 +60,7 @@ app.get("/api/ping", (req, res) => {
 connectToMongoDB().then(() => {
 	server.listen(PORT, () => {
 		console.log(`Server running on port ${PORT}`);
-		console.log(`Swagger UI available at http://localhost:${PORT}/api-docs`);
+		console.log(`Swagger UI available at /api-docs`);
 	});
 }).catch(() => {
 	console.error("Server startup aborted because MongoDB connection failed.");

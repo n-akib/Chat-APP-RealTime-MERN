@@ -4,6 +4,7 @@ import { apiRequest } from "../utils/api.js";
 const emptySignupForm = {
   fullName: "",
   username: "",
+  email: "",
   password: "",
   confirmPassword: "",
   gender: "male",
@@ -86,13 +87,13 @@ function AuthPage({ onAuthSuccess }) {
         {authMode === "login" ? (
           <form className="form-stack" onSubmit={handleLogin}>
             <label>
-              Username
+              Username or Email
               <input
                 autoComplete="username"
                 onChange={(event) =>
                   setLoginForm({ ...loginForm, username: event.target.value })
                 }
-                placeholder="your_username"
+                placeholder="username or email"
                 required
                 value={loginForm.username}
               />
@@ -139,6 +140,19 @@ function AuthPage({ onAuthSuccess }) {
                 value={signupForm.username}
               />
             </label>
+            <label>
+              Email address
+              <input
+                autoComplete="email"
+                onChange={(event) =>
+                  setSignupForm({ ...signupForm, email: event.target.value })
+                }
+                placeholder="ada@example.com"
+                required
+                type="email"
+                value={signupForm.email}
+              />
+            </label>
             <div className="split-fields">
               <label>
                 Password
@@ -173,15 +187,15 @@ function AuthPage({ onAuthSuccess }) {
               </label>
             </div>
             <label>
-              Avatar style
+              Gender
               <select
                 onChange={(event) =>
                   setSignupForm({ ...signupForm, gender: event.target.value })
                 }
                 value={signupForm.gender}
               >
-                <option value="male">Boy avatar</option>
-                <option value="female">Girl avatar</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
               </select>
             </label>
             <button className="primary-button" disabled={isLoading}>

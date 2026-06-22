@@ -4,10 +4,16 @@ import generateTokenAndSetCookie from "../utils/generateTokenAndSetCookie.js";
 
 export const signup = async (req, res) => {
 	try {
-		const { fullName, username, password, confirmPassword, gender } = req.body;
+		const { fullName, username, email, password, confirmPassword, gender } = req.body;
 
-		if (!fullName || !username || !password || !confirmPassword || !gender) {
+		if (!fullName || !username || !email || !password || !confirmPassword || !gender) {
 			return res.status(400).json({ error: "All fields are required" });
+		}
+
+		// Basic email format validation
+		const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+		if (!emailRegex.test(email)) {
+			return res.status(400).json({ error: "Invalid email format" });
 		}
 
 		if (password !== confirmPassword) {
@@ -18,6 +24,12 @@ export const signup = async (req, res) => {
 
 		if (user) {
 			return res.status(400).json({ error: "Username already exists" });
+		}
+
+		const emailExists = await User.findOne({ email });
+
+		if (emailExists) {
+			return res.status(400).json({ error: "Email already exists" });
 		}
 
 		// Hash password
@@ -32,6 +44,7 @@ export const signup = async (req, res) => {
 		const newUser = new User({
 			fullName,
 			username,
+			email,
 			password: hashedPassword,
 			gender,
 			profilePic,
@@ -46,6 +59,7 @@ export const signup = async (req, res) => {
 				_id: newUser._id,
 				fullName: newUser.fullName,
 				username: newUser.username,
+				email: newUser.email,
 				profilePic: newUser.profilePic,
 			});
 		} else {
@@ -65,11 +79,17 @@ export const login = async (req, res) => {
 			return res.status(400).json({ error: "All fields are required" });
 		}
 
-		const user = await User.findOne({ username });
+		// Find user by either username or email
+		const user = await User.findOne({
+			$or: [
+				{ username },
+				{ email: username.toLowerCase().trim() }
+			]
+		});
 		const isPasswordCorrect = await bcrypt.compare(password, user?.password || "");
 
 		if (!user || !isPasswordCorrect) {
-			return res.status(400).json({ error: "Invalid username or password" });
+			return res.status(400).json({ error: "Invalid credentials" });
 		}
 
 		generateTokenAndSetCookie(user._id, res);
@@ -78,6 +98,7 @@ export const login = async (req, res) => {
 			_id: user._id,
 			fullName: user.fullName,
 			username: user.username,
+			email: user.email,
 			profilePic: user.profilePic,
 		});
 	} catch (error) {
