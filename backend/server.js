@@ -15,7 +15,7 @@ dotenv.config();
 
 const PORT = process.env.PORT || 5050;
 const allowedOrigins = [
-	
+	process.env.FRONTEND_URL
 ];
 
 // Middlewares
@@ -66,3 +66,6 @@ connectToMongoDB().then(() => {
 	console.error("Server startup aborted because MongoDB connection failed.");
 	process.exit(1);
 });
+
+export { app };        
+export default app; 
