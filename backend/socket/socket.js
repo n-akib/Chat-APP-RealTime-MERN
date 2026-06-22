@@ -5,9 +5,24 @@ import express from "express";
 const app = express();
 
 const server = http.createServer(app);
+
+const allowedOrigins = [
+	process.env.FRONTEND_URL
+];
+
+if (process.env.FRONTEND_URL) {
+	const url = process.env.FRONTEND_URL;
+	allowedOrigins.push(url);
+	if (url.endsWith("/")) {
+		allowedOrigins.push(url.slice(0, -1));
+	} else {
+		allowedOrigins.push(url + "/");
+	}
+}
+
 const io = new Server(server, {
 	cors: {
-		origin: ["http://localhost:3000", "http://localhost:5173"],
+		origin: allowedOrigins,
 		methods: ["GET", "POST"],
 		credentials: true,
 	},

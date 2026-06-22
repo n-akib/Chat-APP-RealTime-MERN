@@ -1,5 +1,7 @@
 import express from "express";
 import dotenv from "dotenv";
+dotenv.config();
+
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import swaggerUi from "swagger-ui-express";
@@ -11,12 +13,21 @@ import authRoutes from "./routes/auth.routes.js";
 import messageRoutes from "./routes/message.routes.js";
 import userRoutes from "./routes/user.routes.js";
 
-dotenv.config();
+const PORT = process.env.PORT;
 
-const PORT = process.env.PORT || 5050;
 const allowedOrigins = [
 	process.env.FRONTEND_URL
 ];
+
+if (process.env.FRONTEND_URL) {
+	const url = process.env.FRONTEND_URL;
+	allowedOrigins.push(url);
+	if (url.endsWith("/")) {
+		allowedOrigins.push(url.slice(0, -1));
+	} else {
+		allowedOrigins.push(url + "/");
+	}
+}
 
 // Middlewares
 app.use(cors({
