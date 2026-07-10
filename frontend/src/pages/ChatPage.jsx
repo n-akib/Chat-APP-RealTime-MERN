@@ -36,6 +36,20 @@ function ChatPage({ currentUser, onLogout }) {
     });
 
     socket.on("getOnlineUsers", setOnlineUsers);
+    
+    socket.on("userOnline", (onlineUserId) => {
+      setOnlineUsers((prev) => {
+        if (!prev.includes(onlineUserId)) {
+          return [...prev, onlineUserId];
+        }
+        return prev;
+      });
+    });
+
+    socket.on("userOffline", (offlineUserId) => {
+      setOnlineUsers((prev) => prev.filter((id) => id !== offlineUserId));
+    });
+
     socket.on("newMessage", (newMessage) => {
       const activeUser = selectedUserRef.current;
 
@@ -45,6 +59,10 @@ function ChatPage({ currentUser, onLogout }) {
     });
 
     return () => {
+      socket.off("getOnlineUsers");
+      socket.off("userOnline");
+      socket.off("userOffline");
+      socket.off("newMessage");
       socket.disconnect();
     };
   }, [currentUser?._id]);
