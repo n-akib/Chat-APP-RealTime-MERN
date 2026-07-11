@@ -249,6 +249,7 @@ Clients connect with `?userId=<mongoId>` in the handshake query.
 |---------|-------------|
 | `npm run dev` | Start with nodemon (auto-restart) |
 | `npm start` | Start in production mode |
+| `npm test` | Run Jest + Supertest integration tests |
 
 ### Frontend (`frontend/`)
 
@@ -289,6 +290,25 @@ Never commit `.env` files. Use `.env.example` as a template.
 - Update CORS origins in `backend/server.js` and `backend/socket/socket.js` to match your deployed frontend URL.
 - Build the frontend with `npm run build` and deploy the `dist/` folder (Vercel, Netlify, etc.).
 - Deploy the backend to a Node host (Render, Railway, Fly.io, etc.) with the same env vars.
+
+---
+
+## Testing
+
+The project includes integration tests covering authentication (signup/login) and messaging (send/fetch) endpoints using Jest and Supertest.
+
+### Running the tests
+
+1. Navigate to the `backend` directory:
+   ```bash
+   cd backend
+   ```
+2. Run the test command:
+   ```bash
+   npm test
+   ```
+
+The test runner will automatically configure the test environment to use an isolated test database (`chat_app_integration_test`) and clean it up upon completion.
 
 ---
 
